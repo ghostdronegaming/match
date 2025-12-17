@@ -286,6 +286,7 @@ int main()
     FillGridNoMatches(grid);
 
     int score = 0;
+    float scoreScale = 1.f;
     int combo = 0;
     int selR = -1, selC = -1;
     std::vector<FloatingText> floatingTexts;
@@ -295,6 +296,9 @@ int main()
         float dt = GetFrameTime();
         UpdateAnimations(grid, dt);
         UpdateFloatingTexts(floatingTexts, dt);
+
+        const float SCORE_SHRINK_SPEED = 4.f;
+        scoreScale += (1.f - scoreScale) * SCORE_SHRINK_SPEED * dt;
 
         Vector2 origin = GetBoardOrigin();
 
@@ -317,9 +321,9 @@ int main()
                     if (abs(selR - r) + abs(selC - c) == 1)
                     {
                         std::swap(grid[selR][selC].type, grid[r][c].type);
-                        PlaySound(sSwap);
 
                         bool bigMatch;
+                        int comboLocal = 0;
                         int clearedTotal = 0;
 
                         while (true)
@@ -327,12 +331,15 @@ int main()
                             int cleared = ClearAllMatches(grid, bigMatch);
                             if (cleared == 0) break;
 
-                            combo++;
+                            comboLocal++;
                             clearedTotal += cleared;
 
-                            int multiplier = (combo == 1 ? 1 : combo == 2 ? (double)1.5 : 2);
-                            int gained = cleared * BASE_POINTS * multiplier;
+                            int matchMultiplier = (cleared >= 4) ? 2 : 1;
+                            int comboMultiplier = (comboLocal == 1 ? 1 : comboLocal == 2 ? (float)1.5f : 2);
+
+                            int gained = cleared * BASE_POINTS * matchMultiplier * comboMultiplier;
                             score += gained;
+                            scoreScale = 1.4f;
 
                             floatingTexts.push_back({
                                 { origin.x + selC * TILE_SIZE,
@@ -350,9 +357,12 @@ int main()
                             std::swap(grid[selR][selC].type, grid[r][c].type);
                             PlaySound(sInvalid);
                         }
-                        else if (combo > 1)
+                        else 
                         {
-                            PlaySound(sCombo);
+                            PlaySound(sSwap);
+
+                            if (comboLocal > 1)
+                                PlaySound(sCombo);
                         }
 
                         combo = 0;
@@ -373,7 +383,18 @@ int main()
         DrawGrid(grid, tiles, origin);
         DrawFloatingTexts(floatingTexts);
 
-        DrawText(TextFormat("Score: %d", score), 20, 20, 24, WHITE);
+        // Selection highlight
+        if (selR != -1)
+        {
+            float pulse = 1 + sinf(GetTime() * 6) * 2;
+            DrawRectangleLinesEx({origin.x + selC * TILE_SIZE, origin.y + selR * TILE_SIZE, TILE_SIZE, TILE_SIZE}, pulse, Color {14, 180, 45, 255});
+        }
+
+        // Draw score
+        int fontSize = 24;
+        Vector2 scorePos = { 20, 20 };
+
+        DrawTextEx(GetFontDefault(), TextFormat("Score: %d", score), scorePos, fontSize * scoreScale, 1, YELLOW);
 
         EndDrawing();
     }
