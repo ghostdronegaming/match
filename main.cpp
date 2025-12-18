@@ -386,7 +386,7 @@ int main()
         // Selection highlight
         if (selR != -1)
         {
-            float pulse = 1 + sinf(GetTime() * 6) * 2;
+            float pulse = 2 + sinf(GetTime() * 6) * 2;
             DrawRectangleLinesEx({origin.x + selC * TILE_SIZE, origin.y + selR * TILE_SIZE, TILE_SIZE, TILE_SIZE}, pulse, Color {14, 180, 45, 255});
         }
 
